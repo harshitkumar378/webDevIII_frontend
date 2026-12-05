@@ -141,20 +141,24 @@ function resolveCourseKey(c) {
     }
 
     // ==================== COMPONENT: LOGIN VIEW ====================
-    function LoginView({ onNavigate, onLogin, isDark, onToggleTheme }) {
+    function LoginView({ onNavigate, onLogin, onSignup, isDark, onToggleTheme }) {
       const [role, setRole] = useState('student');
-      const [email, setEmail] = useState('alex.sharma@learnsphere.edu');
-      const [password, setPassword] = useState('LearnSphere#2026');
+      const [isSignUp, setIsSignUp] = useState(false);
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [inviteCode, setInviteCode] = useState('');
       const [showPwd, setShowPwd] = useState(false);
 
       function handleRoleSwitch(nextRole) {
         setRole(nextRole);
-        setEmail(nextRole === 'student' ? 'alex.sharma@learnsphere.edu' : 'admin@learnsphere.edu');
+        setEmail('');
       }
 
       function handleSubmit(e) {
         e.preventDefault();
-        onLogin(role, email, password);
+        if (isSignUp) onSignup(role, name, email, password, inviteCode);
+        else onLogin(role, email, password);
       }
 
       return (
@@ -179,32 +183,61 @@ function resolveCourseKey(c) {
           <main className="relative z-10 flex-1 flex flex-col items-center justify-evenly gap-2 px-gutter-lg py-2 min-h-0">
             <div style={{ background: 'rgba(11, 16, 32, 0.68)' }} className="w-full max-w-2xl mx-auto text-center flex flex-col gap-0.5 px-5 py-2 rounded-2xl border border-light-outline dark:border-dark-outline backdrop-blur-md shrink-0">
               <h1 className="font-display text-headline-sm lg:text-headline-md text-balance leading-tight">Step Into Your Learning Universe.</h1>
-              <p className="font-body text-body-sm lg:text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Sign in as a Student or Administrator to test the complete LearnSphere LMS workflow.</p>
+              <p className="font-body text-body-sm lg:text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{isSignUp ? `Create your ${role === 'admin' ? 'administrator' : 'student'} account and start with LearnSphere.` : 'Sign in to continue to your LearnSphere learning workspace.'}</p>
             </div>
 
             <div className="w-full max-w-xl mx-auto flex flex-col items-center shrink-0">
               <div style={{ boxShadow: '0 0 36px -8px rgba(99, 102, 241, 0.45)' }} className="relative w-full text-left rounded-2xl border border-electric-indigo/60 bg-light-surface-container/90 dark:bg-dark-surface-container/90 backdrop-blur-xl overflow-hidden grid grid-cols-1 sm:grid-cols-12">
                 <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col gap-2.5 relative z-10">
-                  <h2 className="font-headline text-title-lg lg:text-headline-md text-center">Login</h2>
+                  <h2 className="font-headline text-title-lg lg:text-headline-md text-center">{isSignUp ? 'Create Account' : 'Login'}</h2>
 
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface/60 dark:bg-dark-surface/60">
-                    <button type="button" onClick={() => handleRoleSwitch('student')} className={`py-1 rounded-full font-label text-label-sm ${role === 'student' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>
-                      Student
-                    </button>
-                    <button type="button" onClick={() => handleRoleSwitch('admin')} className={`py-1 rounded-full font-label text-label-sm ${role === 'admin' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>
-                      Administrator
-                    </button>
-                  </div>
+                  {isSignUp ? (
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface/60 dark:bg-dark-surface/60">
+                      <button type="button" onClick={() => { setRole('student'); setInviteCode(''); }} className={`py-1 rounded-full font-label text-label-sm ${role === 'student' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>
+                        Student
+                      </button>
+                      <button type="button" onClick={() => setRole('admin')} className={`py-1 rounded-full font-label text-label-sm ${role === 'admin' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>
+                        Administrator
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface/60 dark:bg-dark-surface/60">
+                      <button type="button" onClick={() => handleRoleSwitch('student')} className={`py-1 rounded-full font-label text-label-sm ${role === 'student' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>
+                        Student
+                      </button>
+                      <button type="button" onClick={() => handleRoleSwitch('admin')} className={`py-1 rounded-full font-label text-label-sm ${role === 'admin' ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>
+                        Administrator
+                      </button>
+                    </div>
+                  )}
 
-                  <form onSubmit={handleSubmit} className="flex flex-col gap-2" noValidate>
-                    <label className="flex flex-col gap-0.5">
-                      <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Email / Username</span>
-                      <div className="relative flex items-center">
+                  <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+                    {isSignUp && (
+                      <label className="flex flex-col gap-0.5">
+                        <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Full Name</span>
                         <input
                           type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Enter your name"
+                          autoComplete="name"
+                          minLength={2}
+                          maxLength={100}
+                          required
+                          style={{ background: 'transparent', border: 0, borderBottom: '2px solid rgba(255,255,255,0.45)', borderRadius: 0, boxShadow: 'none' }}
+                          className="w-full py-1 text-body-md focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:outline-none"
+                        />
+                      </label>
+                    )}
+                    <label className="flex flex-col gap-0.5">
+                      <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Email Address</span>
+                      <div className="relative flex items-center">
+                        <input
+                          type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="Enter your name or email"
+                          placeholder="you@example.com"
+                          autoComplete="email"
                           required
                           style={{ background: 'transparent', border: 0, borderBottom: '2px solid rgba(255,255,255,0.45)', borderRadius: 0, boxShadow: 'none' }}
                           className="w-full py-1 pr-8 text-body-md focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:outline-none"
@@ -220,6 +253,10 @@ function resolveCourseKey(c) {
                           type={showPwd ? 'text' : 'password'}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
+                          placeholder={isSignUp ? 'At least 12 characters' : 'Enter your password'}
+                          autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                          minLength={isSignUp ? 12 : undefined}
+                          maxLength={128}
                           required
                           style={{ background: 'transparent', border: 0, borderBottom: '2px solid rgba(255,255,255,0.45)', borderRadius: 0, boxShadow: 'none' }}
                           className="w-full py-1 pr-8 text-body-md focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:outline-none"
@@ -230,16 +267,42 @@ function resolveCourseKey(c) {
                       </div>
                     </label>
 
+                    {isSignUp && role === 'admin' && (
+                      <label className="flex flex-col gap-0.5">
+                        <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Administrator Invite Code</span>
+                        <input
+                          type="password"
+                          value={inviteCode}
+                          onChange={(e) => setInviteCode(e.target.value)}
+                          placeholder="Enter your authorized invite code"
+                          autoComplete="off"
+                          minLength={32}
+                          maxLength={256}
+                          required
+                          style={{ background: 'transparent', border: 0, borderBottom: '2px solid rgba(255,255,255,0.45)', borderRadius: 0, boxShadow: 'none' }}
+                          className="w-full py-1 text-body-md focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:outline-none"
+                        />
+                        <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Ask your LearnSphere system owner for an invite code.</span>
+                      </label>
+                    )}
+
                     <button type="submit" className="mt-1 w-full py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
-                      {role === 'student' ? 'Launch Student Portal' : 'Launch Admin Portal'}
+                      {isSignUp ? `Create ${role === 'admin' ? 'Administrator' : 'Student'} Account` : role === 'student' ? 'Launch Student Portal' : 'Launch Admin Portal'}
                     </button>
                   </form>
+                  <p className="text-center font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isSignUp ? 'Already have an account?' : 'New to LearnSphere?'}
+                    {' '}
+                    <button type="button" onClick={() => { setIsSignUp(value => !value); setRole('student'); setPassword(''); }} className="text-light-primary dark:text-cyan-accent hover:underline font-semibold">
+                      {isSignUp ? 'Sign in' : 'Create account'}
+                    </button>
+                  </p>
                 </div>
 
                 <div style={{ background: 'linear-gradient(135deg, #5550eb 0%, #3730a3 100%)', clipPath: 'polygon(0 0, 100% 0, 100% 100%, 26% 100%)' }} className="hidden sm:flex sm:col-span-5 p-5 flex-col justify-center items-end text-right text-white relative">
                   <div className="max-w-[165px] flex flex-col gap-2">
-                    <p className="font-display text-headline-md leading-tight tracking-tight uppercase">Welcome Back!</p>
-                    <p className="font-body text-body-md text-white/85">Access your courses, live analytics, and smart study planner.</p>
+                    <p className="font-display text-headline-md leading-tight tracking-tight uppercase">{isSignUp ? (role === 'admin' ? 'Lead Learning!' : 'Start Learning!') : 'Welcome Back!'}</p>
+                    <p className="font-body text-body-md text-white/85">{isSignUp ? (role === 'admin' ? 'Authorized administrators can manage courses, students, and reviews.' : 'Create your account to explore courses and track your learning progress.') : 'Access your courses, live analytics, and smart study planner.'}</p>
                   </div>
                 </div>
               </div>
@@ -257,7 +320,7 @@ function resolveCourseKey(c) {
     // ==================== COMPONENT: LANDING VIEW ====================
     function LandingView({ courses, onNavigate, isDark, onToggleTheme }) {
       return (
-        <div className="min-h-screen flex flex-col relative overflow-x-hidden">
+        <div className="landing-page min-h-screen flex flex-col relative overflow-x-hidden">
           <div className="pointer-events-none fixed inset-0 hero-grid opacity-60 z-0" aria-hidden="true" />
           <header className="sticky top-0 z-40 border-b border-light-outline/60 dark:border-dark-outline/60 bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-md">
             <div className="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
@@ -278,7 +341,7 @@ function resolveCourseKey(c) {
             </div>
           </header>
 
-          <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
+          <main className="landing-main relative z-10 flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
               <div className="lg:col-span-6 flex flex-col gap-gutter-md">
                 <span className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container font-label text-label-sm text-cyan-accent">
@@ -290,13 +353,10 @@ function resolveCourseKey(c) {
                   <button type="button" onClick={() => onNavigate('login')} className="px-gutter-lg py-3 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
                     Launch Portal
                   </button>
-                  <button type="button" onClick={() => onNavigate('course-catalog')} className="px-gutter-lg py-3 rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container font-label text-label-lg">
-                    Browse Courses
-                  </button>
                 </div>
               </div>
               <div className="lg:col-span-6">
-                <SafeImage src="/assets/images/hero-learning.jpg" alt="LearnSphere LMS Hero" className="w-full h-80 object-cover rounded-2xl border border-light-outline dark:border-dark-outline shadow-2xl" loading="eager" />
+                <SafeImage src="/assets/images/hero-learning.jpg" alt="LearnSphere LMS Hero" className="landing-hero-image w-full h-80 object-cover rounded-2xl border border-light-outline dark:border-dark-outline shadow-2xl" loading="eager" />
               </div>
             </section>
 
@@ -307,7 +367,7 @@ function resolveCourseKey(c) {
                   const key = resolveCourseKey(c);
                   return (
                     <article key={c.id} className="rounded-lg border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container overflow-hidden flex flex-col">
-                      <SafeImage src={getCourseImgSrc(key)} alt={c.title} className="w-full h-40 object-cover" />
+                      <SafeImage src={getCourseImgSrc(key)} alt={c.title} className="landing-course-image w-full h-40 object-cover" />
                       <div className="p-gutter-md flex flex-col gap-2">
                         <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">{c.category}</span>
                         <h3 className="font-title text-title-md">{c.title}</h3>

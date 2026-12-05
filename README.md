@@ -15,6 +15,8 @@ By default, the browser requests `/api` and Vite proxies it to `http://localhost
 Copy-Item .env.example .env
 ```
 
+The login card supports student signup and invite-protected administrator signup. The backend API and MongoDB must be running. Student registrations use `/api/auth/register`; administrator registrations use `/api/auth/register-admin` and require the backend-only `ADMIN_SIGNUP_INVITE_CODE`. Student passwords must be at least 12 characters. Never put the administrator invite code in frontend source or Vite environment variables.
+
 For Vercel, set `VITE_API_URL` to the Render API origin with the API prefix, for example `https://your-api.onrender.com/api`.
 
 ## Build and deploy

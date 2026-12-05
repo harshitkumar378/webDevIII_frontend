@@ -56,6 +56,8 @@ function parseDisplayName(rawInput, role) {
             progress: apiProgress,
             userId,
             login,
+            register: registerAccount,
+            registerAdmin: registerAdminAccount,
             logout,
             switchUser,
             resetUser,
@@ -80,7 +82,8 @@ function parseDisplayName(rawInput, role) {
             activity: []
           };
           const [state, setState] = useState(loadAppState);
-      const [view, setView] = useState('login');
+      const [view, setView] = useState('landing');
+          const isAdmin = view.startsWith('admin-');
           const [selectedCourseId, setSelectedCourseId] = useState('mern');
       const [isDark, setIsDark] = useState(true);
       const [toastMsg, setToastMsg] = useState('');
@@ -135,6 +138,21 @@ function parseDisplayName(rawInput, role) {
         }
       }
 
+      async function handleSignup(role, name, email, password, inviteCode) {
+        try {
+          const result = role === 'admin'
+            ? await registerAdminAccount(name, email, password, inviteCode)
+            : await registerAccount(name, email, password);
+          if (result.verificationEmailSent) {
+            showToast('Account created. Check your email to verify it before signing in.');
+            return;
+          }
+          await handleLogin(role, email, password);
+        } catch (signupError) {
+          showToast(signupError.message);
+        }
+      }
+
       function handleResetDemo() {
         resetUser().then(() => {
           setState(DEFAULT_STATE);
@@ -176,7 +194,6 @@ function parseDisplayName(rawInput, role) {
         openCourse(target.courseId);
       }
 
-      const isAdmin = view.startsWith('admin-');
       const activeStudent = STUDENT_PROFILES.find(profile => profile.id === state.activeStudentId);
       const displayName = isAdmin
         ? (state.userName || 'Dr. Meera Krishnan')
@@ -238,7 +255,7 @@ function parseDisplayName(rawInput, role) {
           )}
 
           {view === 'login' && (
-            <LoginView onNavigate={setView} onLogin={handleLogin} isDark={isDark} onToggleTheme={() => setIsDark(!isDark)} />
+            <LoginView onNavigate={setView} onLogin={handleLogin} onSignup={handleSignup} isDark={isDark} onToggleTheme={() => setIsDark(!isDark)} />
           )}
 
           {view === 'landing' && (

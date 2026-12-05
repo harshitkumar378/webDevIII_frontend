@@ -9,6 +9,13 @@
     .anim-float { animation: floatCard 6s ease-in-out infinite; }
     .hero-grid { background-image: radial-gradient(rgba(99, 102, 241, 0.16) 1px, transparent 1px); background-size: 28px 28px; }
 
+    @media (min-width: 1024px) and (min-height: 680px) {
+      .landing-page { height: 100vh; height: 100svh; overflow-y: auto; }
+      .landing-main { padding-top: clamp(1rem, 3vh, 2rem); padding-bottom: clamp(1rem, 3vh, 2rem); gap: clamp(1rem, 3vh, 2rem); }
+      .landing-hero-image { height: clamp(13rem, 37vh, 20rem); }
+      .landing-course-image { height: clamp(7rem, 18vh, 10rem); }
+    }
+
     /* Translucent Frosted Glassmorphism Theme (Midnight Navy + Electric Indigo + Cyan) */
     html.dark body,
     html.dark body.bg-dark-surface {

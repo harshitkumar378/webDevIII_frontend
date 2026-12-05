@@ -17,6 +17,8 @@ import {
   getCurrentUser,
   login,
   logout,
+  register,
+  registerAdmin,
   updateLessonWatchPosition as updateLessonWatchPositionInService
 } from '../services/progressService.js';
 
@@ -74,6 +76,8 @@ export function ProgressProvider({ children }) {
       await refresh();
       return user;
     },
+    register: (name, email, password) => register(name, email, password),
+    registerAdmin: (name, email, password, inviteCode) => registerAdmin(name, email, password, inviteCode),
     logout: async () => {
       await logout();
       setUserId(null);

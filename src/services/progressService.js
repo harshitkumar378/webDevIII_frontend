@@ -31,6 +31,20 @@ export async function login(email, password) {
   return data.user;
 }
 
+export async function register(name, email, password) {
+  return request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password })
+  });
+}
+
+export async function registerAdmin(name, email, password, inviteCode) {
+  return request('/auth/register-admin', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password, inviteCode })
+  });
+}
+
 export async function logout() {
   try { await request('/auth/logout', { method: 'POST' }); } finally { setAccessToken(null); }
 }
