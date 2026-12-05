@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   completeLesson as completeLessonInService,
   enrollStudent as enrollStudentInService,
@@ -14,43 +14,80 @@ import {
   resetStudentProgress,
   saveAssignmentSubmission as saveAssignmentSubmissionInService,
   saveQuizAttempt as saveQuizAttemptInService,
-  storeActiveDemoUserId,
+  getCurrentUser,
+  login,
+  logout,
   updateLessonWatchPosition as updateLessonWatchPositionInService
 } from '../services/progressService.js';
 
 const ProgressContext = createContext(null);
 
 export function ProgressProvider({ children }) {
-  const [userId, setUserId] = useState(getStoredDemoUserId);
-  const [progress, setProgress] = useState(() => getCurrentUserProgress(userId));
+  const [userId, setUserId] = useState(getStoredDemoUserId());
+  const [progress, setProgress] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const switchUser = useCallback(nextUserId => {
-    storeActiveDemoUserId(nextUserId);
-    const nextProgress = initializeStudentProgress(nextUserId);
-    setUserId(nextUserId);
-    setProgress(nextProgress);
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const nextProgress = await initializeStudentProgress();
+      setProgress(nextProgress);
+      return nextProgress;
+    } catch (refreshError) {
+      setError(refreshError.message);
+      throw refreshError;
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const reset = useCallback(() => {
-    const nextProgress = resetStudentProgress(userId);
-    setProgress(nextProgress);
-    return nextProgress;
-  }, [userId]);
+  useEffect(() => {
+    getCurrentUser().then(user => {
+      setUserId(user.id);
+      refresh().catch(() => {});
+    }).catch(() => {});
+  }, [refresh]);
 
-  const runForUser = useCallback((action, ...args) => {
-    const nextProgress = action(userId, ...args);
-    setProgress(nextProgress);
-    return nextProgress;
+  const runForUser = useCallback(async (action, ...args) => {
+    setError('');
+    try {
+      const nextProgress = await action(userId, ...args);
+      setProgress(nextProgress);
+      return nextProgress;
+    } catch (actionError) {
+      setError(actionError.message);
+      throw actionError;
+    }
   }, [userId]);
 
   const value = useMemo(() => ({
     userId,
     progress,
-    switchUser,
-    reset,
-    resetUser: targetUserId => {
-      const nextProgress = resetStudentProgress(targetUserId);
-      if (targetUserId === userId) setProgress(nextProgress);
+    loading,
+    error,
+    refresh,
+    login: async (email, password) => {
+      const user = await login(email, password);
+      setUserId(user.id);
+      await refresh();
+      return user;
+    },
+    logout: async () => {
+      await logout();
+      setUserId(null);
+      setProgress(null);
+    },
+    switchUser: refresh,
+    reset: async () => {
+      const nextProgress = await resetStudentProgress();
+      setProgress(nextProgress);
+      return nextProgress;
+    },
+    resetUser: async () => {
+      const nextProgress = await resetStudentProgress();
+      setProgress(nextProgress);
       return nextProgress;
     },
     enroll: courseId => runForUser(enrollStudentInService, courseId),
@@ -61,14 +98,10 @@ export function ProgressProvider({ children }) {
     recordStudySeconds: (courseId, seconds) => runForUser(recordStudySecondsInService, courseId, seconds),
     submitAssignment: (assignmentId, response, studentName) => runForUser(saveAssignmentSubmissionInService, assignmentId, response, studentName),
     submitQuiz: (quizId, answers, studentName) => runForUser(saveQuizAttemptInService, quizId, answers, studentName),
-    reviewAssignment: (targetUserId, assignmentId, feedback) => {
-      const nextProgress = markAssignmentReviewedInService(targetUserId, assignmentId, feedback);
-      setProgress(targetUserId === userId ? nextProgress : getCurrentUserProgress(userId));
-      return nextProgress;
-    },
+    reviewAssignment: (targetUserId, assignmentId, feedback) => runForUser(markAssignmentReviewedInService, targetUserId, assignmentId, feedback),
     getAllSubmissions: getAllAssignmentSubmissions,
     getAllStudentProgress
-  }), [progress, reset, runForUser, switchUser, userId]);
+  }), [progress, loading, error, refresh, runForUser, userId]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

@@ -154,7 +154,7 @@ function resolveCourseKey(c) {
 
       function handleSubmit(e) {
         e.preventDefault();
-        onLogin(role, email);
+        onLogin(role, email, password);
       }
 
       return (

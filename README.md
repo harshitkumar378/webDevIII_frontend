@@ -1,25 +1,26 @@
-# LearnSphere React
+# LearnSphere Frontend
 
-LearnSphere is a React 18 single-page learning management system, migrated from the existing interface and interactions and built with Vite.
+Independent React 18 + Vite application for LearnSphere. It contains no backend source code or backend dependencies.
 
-## Requirements
+## Local development
 
-- Node.js 18 or newer
-- npm
-
-## Install and run
-
-```sh
+```powershell
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Create a production build with `npm run build`, or serve it locally with `npm run preview`.
+By default, the browser requests `/api` and Vite proxies it to `http://localhost:5000`. Override the API base with `VITE_API_URL` in a local `.env` file when needed.
 
-The original demo workflows use browser `localStorage`; no backend is required. Tailwind utilities, theme tokens, fonts, and Material Symbols are retained from the source design. Course, hero, and profile images are bundled under `public/assets/images`.
+```powershell
+Copy-Item .env.example .env
+```
 
-## Learning progress demo
+For Vercel, set `VITE_API_URL` to the Render API origin with the API prefix, for example `https://your-api.onrender.com/api`.
 
-Student profiles start with no course progress. Enroll in a course, open a text lesson, and use **Start Study Timer** to record focused time while the page is visible. Marking a lesson complete updates course and dashboard progress; enrollment by itself does not count as completion.
+## Build and deploy
 
-Assignments require enrollment in their course and save submitted responses locally. The administrator portal can review submissions. Course quizzes calculate and save their own scores without changing lesson completion. Progress, activity, and quiz attempts are stored separately for each student in versioned local storage; use **Reset Demo Data** to clear the default student's demo progress.
+```powershell
+npm run build
+```
+
+Vercel settings: Framework **Vite**, install command `npm install`, build command `npm run build`, output directory `dist`. Set `VITE_API_URL` in the Vercel project environment. Vite reads the value at build time.

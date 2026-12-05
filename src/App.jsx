@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { DEFAULT_STATE, STORAGE_KEY, VIEW_TITLES } from './data/appData.js';
 import { COURSE_CATALOG, STUDENT_PROFILES } from './data/courses.js';
-import {
-  getDemoUserId
-} from './services/progressService.js';
 import { useProgress } from './hooks/useProgress.js';
 import { getContinueLearningTarget, getOverallProgress, getRecentActivity } from './utils/progressCalculations.js';
 import {
@@ -56,8 +53,10 @@ function parseDisplayName(rawInput, role) {
 // ==================== ROOT APP COMPONENT ====================
     function App() {
           const {
-            progress,
+            progress: apiProgress,
             userId,
+            login,
+            logout,
             switchUser,
             resetUser,
             enroll,
@@ -71,6 +70,15 @@ function parseDisplayName(rawInput, role) {
             getAllSubmissions,
             getAllStudentProgress
           } = useProgress();
+          const progress = apiProgress || {
+            userId: null,
+            enrolledCourses: [],
+            courses: {},
+            assignmentSubmissions: {},
+            quizAttempts: {},
+            dailyStudySeconds: {},
+            activity: []
+          };
           const [state, setState] = useState(loadAppState);
       const [view, setView] = useState('login');
           const [selectedCourseId, setSelectedCourseId] = useState('mern');
@@ -80,6 +88,8 @@ function parseDisplayName(rawInput, role) {
       const [notifUnread, setNotifUnread] = useState(true);
       const [mobileNavOpen, setMobileNavOpen] = useState(false);
       const [modalContent, setModalContent] = useState(null);
+      const [adminSubmissions, setAdminSubmissions] = useState([]);
+      const [adminStudentProgress, setAdminStudentProgress] = useState([]);
 
       useEffect(() => {
         try {
@@ -93,40 +103,50 @@ function parseDisplayName(rawInput, role) {
         document.documentElement.classList.toggle('dark', isDark);
       }, [isDark]);
 
+      useEffect(() => {
+        if (!isAdmin) return;
+        Promise.all([getAllSubmissions(), getAllStudentProgress()])
+          .then(([submissions, students]) => {
+            setAdminSubmissions(submissions);
+            setAdminStudentProgress(students);
+          })
+          .catch(error => showToast(error.message));
+      }, [isAdmin, getAllSubmissions, getAllStudentProgress]);
+
       function showToast(msg) {
         setToastMsg(msg);
         setTimeout(() => setToastMsg(''), 2400);
       }
 
-      function handleLogin(role, rawEmail) {
-        const displayName = parseDisplayName(rawEmail, role);
-        const nextUserId = getDemoUserId(role, rawEmail);
-        const profile = STUDENT_PROFILES.find(item => nextUserId === `student:${item.id.toLowerCase()}`);
-        switchUser(nextUserId);
-        setState(prev => ({
-          ...prev,
-          role,
-          userName: displayName,
-          activeStudentId: profile?.id || 'CUSTOM'
-        }));
-        showToast(`Signed in as ${displayName}`);
-        setView(role === 'student' ? 'student-dashboard' : 'admin-dashboard');
+      async function handleLogin(role, rawEmail, password) {
+        try {
+          const user = await login(rawEmail, password);
+          const displayName = user.name || parseDisplayName(rawEmail, role);
+          setState(prev => ({
+            ...prev,
+            role: user.role,
+            userName: displayName,
+            activeStudentId: user.studentId || 'CUSTOM'
+          }));
+          showToast(`Signed in as ${displayName}`);
+          setView(user.role === 'student' ? 'student-dashboard' : 'admin-dashboard');
+        } catch (loginError) {
+          showToast(loginError.message);
+        }
       }
 
       function handleResetDemo() {
-        const defaultUserId = getDemoUserId('student', STUDENT_PROFILES[0].aliases[0]);
-        resetUser(defaultUserId);
-        switchUser(defaultUserId);
-        setState(DEFAULT_STATE);
-        setSelectedCourseId('mern');
-        setView('student-dashboard');
-        showToast('Demo data restored to defaults.');
+        resetUser().then(() => {
+          setState(DEFAULT_STATE);
+          setSelectedCourseId('mern');
+          setView('student-dashboard');
+          showToast('Your server-side learning state was reset.');
+        }).catch(resetError => showToast(resetError.message));
       }
 
       function handleStudentProfileChange(profileId) {
         const profile = STUDENT_PROFILES.find(item => item.id === profileId);
         if (!profile) return;
-        switchUser(`student:${profile.id.toLowerCase()}`);
         setState(prev => ({ ...prev, activeStudentId: profile.id, userName: profile.name }));
       }
 
@@ -166,8 +186,8 @@ function parseDisplayName(rawInput, role) {
       const overallProgress = getOverallProgress(progress, COURSE_CATALOG);
       const progressPct = overallProgress.completionPercentage;
       const doneLessons = overallProgress.completedLessons;
-      const assignmentSubmissions = isAdmin ? getAllSubmissions() : [];
-      const studentProgress = isAdmin ? getAllStudentProgress() : [];
+      const assignmentSubmissions = isAdmin ? adminSubmissions : [];
+      const studentProgress = isAdmin ? adminStudentProgress : [];
       const notificationItems = isAdmin
         ? assignmentSubmissions.slice(0, 3).map(submission => ({
           id: `${submission.userId}:${submission.assignmentId}`,
@@ -279,7 +299,7 @@ function parseDisplayName(rawInput, role) {
                       <span className="material-symbols-outlined text-[20px]">restart_alt</span>
                       <span>Reset Demo Data</span>
                     </button>
-                    <button type="button" onClick={() => setView('login')} className="flex items-center gap-3 px-3 py-2 rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-title text-title-md text-left">
+                    <button type="button" onClick={async () => { try { await logout(); } finally { setView('login'); } }} className="flex items-center gap-3 px-3 py-2 rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-title text-title-md text-left">
                       <span className="material-symbols-outlined text-[20px]">logout</span>
                       <span>Logout</span>
                     </button>
